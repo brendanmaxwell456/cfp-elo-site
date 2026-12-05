@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Methodology · CFP/ELO</title>
+<meta name="description" content="How the CFP/ELO college football ranking works, in plain English.">
+<meta name="theme-color" content="#0a0d14">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%230a0d14%22/%3E%3Cpath d=%22M9 25 L20 7 h4 L13 25z%22 fill=%22%23ff4d1a%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="method">
+<main>
+  <div class="head"><div>
+    <p class="kicker">How it works</p>
+    <h1>Method</h1>
+    <p class="lede">No polls, no preseason hype, no eye test. Only who you played, whether you won, and by how much.</p>
+  </div></div>
+
+  <article class="prose">
+    <h2>1. Every game is a pot</h2>
+    <p>Each team has a rating. Before a game, the gap between the two ratings gives each team a win probability:</p>
+    <span class="eq">P(A wins) = 1 / (1 + 10^((Rating_B − Rating_A) / 400))</span>
+    <p>Picture a pot of <b id="k">100</b> points. Each team puts in its own win probability's share, and <b>the winner takes the whole pot</b>. If Georgia is a 90% favorite over Auburn, Georgia puts in 90 and Auburn puts in 10. A Georgia win earns it just Auburn's 10. An Auburn upset earns Auburn Georgia's 90. Expected wins barely move the needle, and upsets move it a lot.</p>
+    <p>Home field advantage is currently set to <b id="hfa">0</b> points.</p>
+
+    <h2>2. Starting lines</h2>
+    <p>Everyone starts from a tier rating based on the conference they play in this season:</p>
+    <table id="tiers"></table>
+    <p>Conference membership comes from the data each season. Nothing is hardcoded, so realignment is picked up automatically.</p>
+
+    <h2>3. Margin matters, up to a point</h2>
+    <p>Winning by more grows the pot, using FiveThirtyEight's NFL Elo multiplier:</p>
+    <span class="eq">pot = 100 × ln(|margin| + 1) × 2.2 / (winner's rating edge × 0.001 + 2.2)</span>
+    <p>The pot is then clamped between <b id="fl">120</b> and <b id="cl">250</b>. Between evenly matched teams, a win by about 11 already hits the ceiling, so running up the score doesn't keep paying. The "rating edge" term means a heavy favorite gets a slightly smaller margin bonus than an underdog winning by the same score. The clamp applies to the pot, not to the points: the winner still only gains its opponent's share.</p>
+    <table>
+      <tr><th>Game (Georgia rated ~382 above Auburn)</th><th>Pot</th><th>Points</th></tr>
+      <tr><td>Georgia wins by 1</td><td>120 (floor)</td><td>Georgia +12</td></tr>
+      <tr><td>Georgia wins by 30</td><td>250 (cap)</td><td>Georgia +25</td></tr>
+      <tr><td>Auburn wins by 1</td><td>120 (floor)</td><td>Auburn +108</td></tr>
+      <tr><td>Auburn wins by 3</td><td>~168</td><td>Auburn ~+151</td></tr>
+    </table>
+
+    <h2>4. It's retroactive</h2>
+    <p>Ordinary Elo has a flaw: beating a team in September, before anyone knows how good they are, counts differently than beating them in November. So we re-run the season repeatedly:</p>
+    <ul>
+      <li>Pass 1 plays the season in order, like normal Elo.</li>
+      <li>Every later pass resets every team to its starting line and re-scores <b>every game</b> against the ratings from the end of the previous pass.</li>
+      <li>Updates are damped (old and new ratings are averaged) so they settle instead of bouncing around. This repeats until no rating moves more than 0.01, up to 200 passes.</li>
+    </ul>
+    <p>The result: every win is judged by how good that opponent turned out to be, no matter what week the game was played. <span id="conv"></span></p>
+
+    <h2>5. The playoff projection</h2>
+    <p>The bracket uses the 2026–27 College Football Playoff format, with the Elo ranking standing in for the selection committee:</p>
+    <ul>
+      <li>12 teams.</li>
+      <li>Automatic bids go to the <b>ACC, Big Ten, Big 12 and SEC champions</b> regardless of ranking, to the <b>highest-ranked Group of 6 team</b> (conference champion or not; UConn isn't eligible), and to <b>Notre Dame if it's ranked in the top 12</b>.</li>
+      <li>The rest are at-large picks, best-ranked first.</li>
+      <li>Seeding goes <b>straight by ranking</b>. An automatic qualifier ranked outside the top 12 is seeded at the bottom. Seeds 1–4 get byes.</li>
+      <li>First round at the higher seed: 5 v 12, 6 v 11, 7 v 10, 8 v 9. Quarterfinals: 1 v 8/9, 2 v 7/10, 3 v 6/11, 4 v 5/12. No reseeding.</li>
+      <li>If a Power 4 title game hasn't been played yet, the team the Elo favors in that game is the projected champion.</li>
+    </ul>
+
+    <h2>What's counted</h2>
+    <p>All FBS and FCS regular-season games, plus conference championship games. Bowls, the CFP and the FCS playoffs are not counted. Games against non-Division I opponents are ignored (<span id="skipped">some</span> this season), so records shown are D1-only. Data comes from CollegeFootballData.com.</p>
+  </article>
+</main>
+<script src="js/common.js"></script>
+<script>
+CFP.load().then((d) => {
+  const c = d.config;
+  document.getElementById("k").textContent = c.elo.base_k;
+  document.getElementById("hfa").textContent = c.elo.home_field;
+  document.getElementById("fl").textContent = c.mov.floor;
+  document.getElementById("cl").textContent = c.mov.ceiling;
+  document.getElementById("skipped").textContent = d.skipped_non_d1_games;
+  const r = c.tiers.ratings;
+  document.getElementById("tiers").innerHTML =
+    `<tr><th>Tier</th><th>Who</th><th>Start</th></tr>
+     <tr><td>P4</td><td>${c.tiers.p4_conferences.join(", ")} + ${c.tiers.p4_independents.join(", ")}</td><td>${r.P4}</td></tr>
+     <tr><td>G6</td><td>Every other FBS team</td><td>${r.G6}</td></tr>
+     <tr><td>FCS</td><td>Every FCS team</td><td>${r.FCS}</td></tr>`;
+  const v = d.convergence;
+  document.getElementById("conv").textContent = v.converged
+    ? `This run settled after ${v.passes} passes (largest final change: ${v.final_max_change}).`
+    : `This run stopped at ${v.passes} passes without fully settling (largest final change: ${v.final_max_change}).`;
+}).catch(() => {});
+</script>
+</body>
+</html>

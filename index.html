@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Top 25 · CFP/ELO</title>
+<meta name="description" content="Elo-based computer ranking of every Division I college football team, with a projected 12-team playoff bracket.">
+<meta name="theme-color" content="#0a0d14">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%230a0d14%22/%3E%3Cpath d=%22M9 25 L20 7 h4 L13 25z%22 fill=%22%23ff4d1a%22/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/big-shoulders-display-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/graphic.css">
+</head>
+<body data-page="top25">
+<main>
+  <div class="head">
+    <div>
+      <p class="kicker" id="kick">Division I · computer ranking</p>
+      <h1>The Elo 25</h1>
+      <p class="lede">Every FBS and FCS team rated from results alone. Margin matters up to a point, and every win is weighed against how good that opponent turned out to be.</p>
+    </div>
+    <button class="btn" id="dl" type="button"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2v8m0 0L4.5 6.5M8 10l3.5-3.5M2.5 13.5h11"/></svg> Download graphic</button>
+  </div>
+  <div class="grid-2">
+    <table class="board" id="top25">
+      <thead><tr><th>#</th><th>Team</th><th class="hide-sm">Conf</th><th class="r">Rec</th><th class="r">Rating</th><th class="r">Move</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <aside class="side" id="side"></aside>
+  </div>
+</main>
+<script src="vendor/html-to-image.js"></script>
+<script src="js/common.js"></script>
+<script src="js/graphic.js"></script>
+<script>
+let DATA = null;
+GFX.wire(document.getElementById("dl"), "top25", () => DATA);
+CFP.load().then((d) => {
+  DATA = d;
+  const { esc, chip, move, confShort } = CFP;
+  const max = d.teams[0].rating, min = d.teams[24]?.rating ?? 0;
+  document.getElementById("kick").textContent = `${d.season} season · ${d.teams.length} D1 teams rated`;
+  document.querySelector("#top25 tbody").innerHTML = d.teams.slice(0, 25).map((t) => `
+    <tr>
+      <td class="rk">${t.rank}</td>
+      <td><div class="team">${chip(t)}<div style="min-width:0"><div class="nm">${esc(t.team)}</div><div class="sub">${esc(t.tier)}${t.mascot ? " · " + esc(t.mascot) : ""}</div></div></div></td>
+      <td class="conf hide-sm">${esc(confShort(t.conference))}</td>
+      <td class="r rec num">${esc(t.record)}</td>
+      <td class="r"><div class="rating num">${t.rating.toFixed(1)}</div><div class="bar hide-sm" style="margin-left:auto"><i style="width:${(25 + 75 * (t.rating - min) / (max - min || 1)).toFixed(1)}%"></i></div></td>
+      <td class="r">${move(t, d)}</td>
+    </tr>`).join("");
+
+  const p = d.playoff;
+  const dropped = d.compared_to ? d.teams.filter((t) => t.rank > 25 && t.prev_rank && t.prev_rank <= 25) : [];
+  const fcs = d.teams.slice(0, 25).filter((t) => t.tier === "FCS");
+  document.getElementById("side").innerHTML = `
+    <div class="card"><h3>Projected No. 1 seed</h3><div class="big-team">${esc(p.field[0].team)}</div>
+      <p class="flag" style="margin:12px 0 0">${esc(p.field[0].record)} · ${esc(p.field[0].reason)}</p>
+      <p style="margin:16px 0 0"><a class="btn ghost" href="bracket.html">See the bracket</a></p></div>
+    <div class="card"><h3>Top Group of 6</h3>${d.top_g6 ? `<div class="big-team" style="font-size:30px">${esc(d.top_g6.team)}</div>
+      <p class="flag" style="margin:12px 0 0">#${d.top_g6.rank} · ${esc(d.top_g6.record)} · ${esc(confShort(d.top_g6.conference))}</p>` : "—"}</div>
+    <div class="card"><h3>Conference strength · avg rating</h3><table class="mini">${d.conferences.slice(0, 10).map((c) =>
+      `<tr><td>${esc(confShort(c.conference))}</td><td class="num">${c.avg.toFixed(0)}</td></tr>`).join("")}</table>
+      <p style="margin:12px 0 0"><a href="full.html#conferences" style="color:var(--mute);font:600 14px var(--cond);letter-spacing:.08em;text-transform:uppercase">All conferences →</a></p></div>
+    ${dropped.length ? `<div class="card"><h3>Dropped out</h3><p class="flag" style="margin:0">${dropped.map((t) => `${esc(t.team)} (${t.prev_rank}→${t.rank})`).join(", ")}</p></div>` : ""}
+    ${fcs.length ? `<div class="card"><h3>Check</h3><p class="flag">FCS team in the top 25: ${fcs.map((t) => esc(t.team)).join(", ")}</p></div>` : ""}`;
+}).catch(CFP.fail);
+</script>
+</body>
+</html>
