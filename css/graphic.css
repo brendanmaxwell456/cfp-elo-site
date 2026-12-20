@@ -1,0 +1,59 @@
+/* 1080x1350 social graphics. Rendered offscreen, exported with html-to-image. */
+.gfx { width: 1080px; height: 1350px; background: #0a0d14; color: #f3f0e8; position: relative; overflow: hidden; font-family: "BarlowC", sans-serif; }
+.gfx .slab { position: absolute; right: 0; top: 0; width: 380px; height: 290px; background: #ff4d1a; clip-path: polygon(28% 0, 100% 0, 100% 100%); }
+.gfx .grain { position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(255,255,255,.018) 0 2px, transparent 2px 4px); }
+.gfx .hd { position: absolute; left: 64px; right: 64px; top: 58px; }
+.gfx .kick { font: 800 22px/1 "BarlowC"; letter-spacing: .22em; text-transform: uppercase; color: #ff4d1a; }
+.gfx .ttl { font: 900 150px/.8 "Shoulders"; text-transform: uppercase; margin-top: 18px; letter-spacing: -.01em; }
+.gfx .ttl em { font-style: normal; color: #ff4d1a; }
+.gfx .meta { font: 600 22px/1.2 "BarlowC"; letter-spacing: .1em; text-transform: uppercase; color: #8d96ab; margin-top: 18px; }
+.gfx .tag { position: absolute; right: 44px; top: 40px; text-align: right; font: 900 30px/.9 "Shoulders"; color: #0a0d14; text-transform: uppercase; }
+.gfx .tag small { display: block; font: 800 15px/1.1 "BarlowC"; letter-spacing: .18em; margin-top: 6px; }
+
+/* top 25 */
+.gfx .cols { position: absolute; left: 64px; right: 64px; top: 330px; display: grid; grid-template-columns: 1fr 1fr; gap: 0 36px; }
+.gfx .row { display: flex; align-items: center; height: 70px; border-top: 1.5px solid #242b3d; gap: 14px; }
+.gfx .row .n { font: 900 46px/1 "Shoulders"; width: 56px; text-align: right; }
+.gfx .row.top .n { color: #ff4d1a; }
+.gfx .row .sw { width: 9px; height: 46px; border-radius: 2px; flex: none; }
+.gfx .row .t { flex: 1; min-width: 0; }
+.gfx .row .t b { display: block; font: 800 29px/1 "BarlowC"; text-transform: uppercase; letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gfx .row .t span { display: block; font: 600 16px/1 "BarlowC"; letter-spacing: .12em; text-transform: uppercase; color: #8d96ab; margin-top: 5px; }
+.gfx .row .v { text-align: right; }
+.gfx .row .v b { display: block; font: 700 26px/1 "BarlowC"; }
+.gfx .row .v span { display: block; font: 800 16px/1 "BarlowC"; letter-spacing: .06em; margin-top: 5px; }
+.gfx .up { color: #3ddc84; } .gfx .down { color: #ff5c5c; } .gfx .new { color: #ff4d1a; } .gfx .flat { color: #5d6680; }
+.gfx .ft { position: absolute; left: 64px; right: 64px; bottom: 44px; display: flex; justify-content: space-between; align-items: flex-end; font: 700 18px/1.2 "BarlowC"; letter-spacing: .14em; text-transform: uppercase; color: #5d6680; border-top: 3px solid #ff4d1a; padding-top: 16px; }
+.gfx .ft b { color: #f3f0e8; font: 900 30px/1 "Shoulders"; letter-spacing: .02em; }
+.gfx .ft b i { font-style: normal; color: #ff4d1a; }
+
+/* bracket */
+.gfx .pods { position: absolute; left: 64px; top: 316px; width: 600px; display: flex; flex-direction: column; gap: 16px; }
+.gfx .pod { background: #10141f; border: 1.5px solid #242b3d; border-radius: 10px; overflow: hidden; }
+.gfx .pod .bye { display: flex; align-items: center; height: 78px; gap: 14px; padding-right: 18px; border-bottom: 1.5px solid #242b3d; }
+.gfx .pod .sd { width: 64px; height: 100%; display: flex; align-items: center; justify-content: center; font: 900 42px/1 "Shoulders"; background: #ff4d1a; color: #0a0d14; flex: none; }
+.gfx .pod .bye b { font: 800 34px/1 "BarlowC"; text-transform: uppercase; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gfx .pod .bye .rec { font: 700 17px/1 "BarlowC"; letter-spacing: .14em; color: #8d96ab; }
+.gfx .pod .fr { display: flex; align-items: center; height: 48px; gap: 12px; padding-right: 18px; }
+.gfx .pod .fr + .fr { border-top: 1px solid #1c2232; }
+.gfx .pod .fr .s2 { width: 64px; text-align: center; font: 900 28px/1 "Shoulders"; color: #8d96ab; flex: none; }
+.gfx .pod .fr .sw { width: 6px; height: 26px; border-radius: 2px; flex: none; }
+.gfx .pod .fr b { font: 700 24px/1 "BarlowC"; text-transform: uppercase; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gfx .pod .fr .p { font: 700 18px/1 "BarlowC"; color: #5d6680; letter-spacing: .04em; }
+.gfx .pod .fr.fav .p { color: #ff4d1a; }
+.gfx .pod .lbl { font: 700 13px/1 "BarlowC"; letter-spacing: .2em; color: #5d6680; padding: 8px 0 6px 76px; text-transform: uppercase; }
+.gfx .right { position: absolute; right: 64px; top: 316px; width: 316px; display: flex; flex-direction: column; gap: 18px; }
+.gfx .box { border: 1.5px solid #242b3d; border-radius: 10px; padding: 18px 20px; background: #10141f; }
+.gfx .box h5 { margin: 0 0 12px; font: 800 15px/1 "BarlowC"; letter-spacing: .22em; text-transform: uppercase; color: #8d96ab; }
+.gfx .box .ln { display: flex; align-items: center; gap: 10px; font: 800 26px/1.2 "BarlowC"; text-transform: uppercase; padding: 4px 0; }
+.gfx .box .ln i { font-style: normal; font: 900 24px/1 "Shoulders"; color: #ff4d1a; width: 30px; }
+.gfx .box .vs { font: 700 14px/1 "BarlowC"; letter-spacing: .2em; color: #5d6680; padding: 2px 0 2px 40px; }
+.gfx .champ { border-color: #ff4d1a; background: linear-gradient(180deg, rgba(255,77,26,.2), rgba(255,77,26,.02)); text-align: center; padding: 26px 20px; }
+.gfx .champ h5 { color: #ff4d1a; }
+.gfx .champ .ct { font: 900 54px/.9 "Shoulders"; text-transform: uppercase; }
+.gfx .champ .cs { font: 700 18px/1 "BarlowC"; letter-spacing: .14em; color: #8d96ab; margin-top: 10px; text-transform: uppercase; }
+.gfx .out { font: 600 18px/1.45 "BarlowC"; color: #8d96ab; text-transform: uppercase; letter-spacing: .04em; }
+.gfx .out b { color: #f3f0e8; }
+.gfx .box .ch { display: flex; justify-content: space-between; gap: 10px; font: 700 19px/1.5 "BarlowC"; text-transform: uppercase; }
+.gfx .box .ch span { color: #8d96ab; letter-spacing: .06em; }
+.gfx .box .ch em { font-style: normal; color: #ff4d1a; font-size: 14px; letter-spacing: .1em; }

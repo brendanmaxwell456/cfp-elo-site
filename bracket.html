@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projected Bracket · CFP/ELO</title>
+<meta name="description" content="Elo-based computer ranking of every Division I college football team, with a projected 12-team playoff bracket.">
+<meta name="theme-color" content="#0a0d14">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%230a0d14%22/%3E%3Cpath d=%22M9 25 L20 7 h4 L13 25z%22 fill=%22%23ff4d1a%22/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/big-shoulders-display-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/graphic.css">
+</head>
+<body data-page="bracket">
+<main>
+  <div class="head">
+    <div>
+      <p class="kicker">12-team College Football Playoff · projection</p>
+      <h1>The Bracket</h1>
+      <p class="lede" id="lede">If the committee seeded straight off the Elo ranking. Power 4 champions and the top Group of 6 team get automatic bids, plus Notre Dame if it's in the top 12. Seeds 1–4 get byes.</p>
+    </div>
+    <button class="btn" id="dl" type="button"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2v8m0 0L4.5 6.5M8 10l3.5-3.5M2.5 13.5h11"/></svg> Download graphic</button>
+  </div>
+  <div class="bracket-wrap"><div class="bracket" id="bracket"></div></div>
+  <h2 style="margin-top:48px">The field</h2>
+  <div class="field-list" id="field" style="margin-top:0"></div>
+  <p class="lede" id="out"></p>
+</main>
+<script src="vendor/html-to-image.js"></script>
+<script src="js/common.js"></script>
+<script src="js/graphic.js"></script>
+<script>
+let DATA = null;
+GFX.wire(document.getElementById("dl"), "bracket", () => DATA);
+CFP.load().then((d) => {
+  DATA = d;
+  const { esc, confShort } = CFP;
+  const p = d.playoff;
+  const S = Object.fromEntries(p.field.map((t) => [t.seed, t]));
+  const FR = Object.fromEntries(p.first_round.map((g) => [g.high, g]));
+  const seedOf = (n) => p.field.find((t) => t.team === n)?.seed;
+  const row = (seed, opts = {}) => {
+    const t = S[seed];
+    return `<div class="row ${opts.cls || ""}"><span class="sd">${seed}</span><span class="sw" style="background:${esc(t.color)}"></span>
+      <span class="nm">${esc(t.team)}</span><span class="pr num">${opts.right ?? esc(t.record)}</span></div>`;
+  };
+  const tbd = (txt) => `<div class="row tbd"><span class="sd">–</span><span class="sw"></span><span class="nm">${esc(txt)}</span></div>`;
+  const pick = (name, label) => name ? `<div class="row fav"><span class="sd">${seedOf(name)}</span><span class="sw" style="background:${esc(S[seedOf(name)].color)}"></span><span class="nm">${esc(name)}</span><span class="pr">${label}</span></div>` : "";
+  const order = [[1, 8, 9], [4, 5, 12], [2, 7, 10], [3, 6, 11]];
+  const fr = order.map(([, h, l]) => { const g = FR[h]; const hp = g.high_win_prob;
+    return `<div class="match">${row(h, { cls: hp >= .5 ? "fav" : "dog", right: Math.round(hp * 100) + "%" })}${row(l, { cls: hp < .5 ? "fav" : "dog", right: Math.round((1 - hp) * 100) + "%" })}<div class="note">At No. ${h} seed</div></div>`; });
+  const qf = order.map(([b, h, l]) => `<div class="match">${row(b, { cls: "bye fav", right: "BYE" })}${tbd(`Winner ${h}/${l}`)}<div class="note">Elo pick: ${esc(p.chalk.quarterfinals[order.findIndex((o) => o[0] === b)])}</div></div>`);
+  const c = p.chalk;
+  const sf = [0, 1].map((i) => `<div class="match">${pick(c.quarterfinals[2 * i], "QF")}${pick(c.quarterfinals[2 * i + 1], "QF")}<div class="note">Elo pick: ${esc(c.semifinals[i])}</div></div>`);
+  const champ = S[seedOf(c.champion)];
+  document.getElementById("bracket").innerHTML = `
+    <div class="round"><h4>First round · campus sites</h4><div class="slots">${fr.join("")}</div></div>
+    <div class="round"><h4>Quarterfinals</h4><div class="slots">${qf.join("")}</div></div>
+    <div class="round"><h4>Semifinals · Elo picks</h4><div class="slots">${sf.join("")}</div></div>
+    <div class="round"><h4>National championship</h4><div class="slots">
+      <div class="match">${pick(c.semifinals[0], "SF")}${pick(c.semifinals[1], "SF")}</div>
+      <div class="champ"><div class="k">Elo champion</div><div class="t">${esc(c.champion)}</div><div class="k" style="color:var(--mute);margin-top:10px">#${champ.seed} seed · ${esc(champ.record)}</div></div>
+    </div></div>`;
+  document.getElementById("field").innerHTML = p.field.map((t) => `
+    <div class="f"><span class="s">${t.seed}</span>${CFP.chip(t)}<div style="min-width:0"><div class="nm">${esc(t.team)}</div>
+    <div class="why">#${t.rank} · ${esc(t.record)} · ${esc(t.reason)}${t.status === "projected" ? " (proj.)" : ""}${t.bye ? " · bye" : ""}</div></div></div>`).join("");
+  const proj = Object.entries(d.champions).filter(([, v]) => v.status === "projected");
+  document.getElementById("out").innerHTML =
+    `<b style="color:var(--chalk)">First four out:</b> ${p.first_four_out.map((t) => `${esc(t.team)} (#${t.rank})`).join(", ")}.` +
+    (proj.length ? ` <br><b style="color:var(--chalk)">Projected champions</b> (title game not final yet): ${proj.map(([k, v]) => `${esc(k)}: ${esc(v.team)} — ${esc(v.how)}`).join("; ")}.` : "");
+}).catch(CFP.fail);
+</script>
+</body>
+</html>

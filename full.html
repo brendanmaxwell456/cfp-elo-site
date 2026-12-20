@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Full D1 · CFP/ELO</title>
+<meta name="description" content="Elo rating for every FBS and FCS college football team.">
+<meta name="theme-color" content="#0a0d14">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%230a0d14%22/%3E%3Cpath d=%22M9 25 L20 7 h4 L13 25z%22 fill=%22%23ff4d1a%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="full">
+<main>
+  <div class="head">
+    <div>
+      <p class="kicker">Every FBS + FCS team</p>
+      <h1>Full D1</h1>
+      <p class="lede">Search, sort and filter all of Division I. Click a team to see its games and how many rating points each one was worth.</p>
+    </div>
+  </div>
+  <div class="controls">
+    <input id="q" type="search" placeholder="Search team or conference…" aria-label="Search teams">
+    <select id="tier" aria-label="Filter by tier"><option value="">All tiers</option><option>P4</option><option>G6</option><option>FCS</option></select>
+    <select id="conf" aria-label="Filter by conference"><option value="">All conferences</option></select>
+    <span class="count" id="count"></span>
+  </div>
+  <table class="board full" id="tbl">
+    <thead><tr>
+      <th data-k="rank">#</th><th data-k="team">Team</th><th data-k="conference" class="hide-sm">Conf</th>
+      <th data-k="tier" class="hide-sm">Tier</th><th data-k="wins" class="r">Rec</th><th data-k="rating" class="r">Rating</th>
+      <th data-k="rank_change" class="r hide-sm">Δ Rank</th><th data-k="rating_change" class="r hide-md">Δ Pts</th>
+    </tr></thead>
+    <tbody></tbody>
+  </table>
+
+  <h2 id="conferences" style="margin-top:64px">Conference strength</h2>
+  <table class="board full" id="conftbl">
+    <thead><tr><th>#</th><th>Conference</th><th class="hide-sm">Level</th><th class="r">Teams</th><th class="r">Average</th><th class="r">Median</th><th class="hide-sm">Best team</th></tr></thead>
+    <tbody></tbody>
+  </table>
+</main>
+<script src="js/common.js"></script>
+<script>
+CFP.load().then((d) => {
+  const { esc, chip, move, confShort } = CFP;
+  const q = document.getElementById("q"), tierSel = document.getElementById("tier"), confSel = document.getElementById("conf");
+  [...new Set(d.teams.map((t) => t.conference))].sort().forEach((c) => confSel.add(new Option(c, c)));
+  const params = new URLSearchParams(location.hash.slice(1));
+  if (params.get("conf")) confSel.value = params.get("conf");
+  let key = "rank", dir = 1, open = null;
+
+  function delta(v, suffix = "") {
+    if (v == null) return `<span class="mv flat">–</span>`;
+    if (v > 0) return `<span class="mv up">+${v}${suffix}</span>`;
+    if (v < 0) return `<span class="mv down">${v}${suffix}</span>`;
+    return `<span class="mv flat">0</span>`;
+  }
+
+  function draw() {
+    const s = q.value.trim().toLowerCase();
+    let rows = d.teams.filter((t) =>
+      (!tierSel.value || t.tier === tierSel.value) && (!confSel.value || t.conference === confSel.value) &&
+      (!s || t.team.toLowerCase().includes(s) || t.conference.toLowerCase().includes(s) || (t.abbr || "").toLowerCase() === s));
+    rows = rows.slice().sort((a, b) => {
+      const x = a[key], y = b[key];
+      if (x == null && y == null) return 0;
+      if (x == null) return 1;
+      if (y == null) return -1;
+      return (typeof x === "string" ? x.localeCompare(y) : x - y) * dir;
+    });
+    document.getElementById("count").textContent = `${rows.length} of ${d.teams.length} teams`;
+    document.querySelectorAll("#tbl th").forEach((th) => th.classList.toggle("sorted", th.dataset.k === key));
+    document.querySelector("#tbl tbody").innerHTML = rows.map((t) => `
+      <tr data-team="${esc(t.team)}" style="cursor:pointer">
+        <td class="rk">${t.rank}</td>
+        <td><div class="team">${chip(t)}<div style="min-width:0"><div class="nm">${esc(t.team)}</div><div class="sub">${esc(confShort(t.conference))}</div></div></div></td>
+        <td class="conf hide-sm">${esc(confShort(t.conference))}</td>
+        <td class="hide-sm"><span class="tier ${t.tier}">${t.tier}</span></td>
+        <td class="r rec num">${esc(t.record)}</td>
+        <td class="r rating num">${t.rating.toFixed(1)}</td>
+        <td class="r hide-sm">${d.compared_to ? delta(t.rank_change) : '<span class="mv flat">–</span>'}</td>
+        <td class="r hide-md">${delta(t.rating_change)}</td>
+      </tr>${open === t.team ? gamelog(t) : ""}`).join("");
+  }
+
+  function gamelog(t) {
+    return `<tr class="log"><td colspan="8"><div class="games">${t.games.map((g) => `
+      <div><span class="${g.res === "W" ? "w" : "l"}">${g.res}</span><span>${g.site === "A" ? "@" : g.site === "N" ? "vs" : ""} ${esc(g.opp)}${g.opp_rank ? ` <span style="color:var(--dim)">#${g.opp_rank}</span>` : ""}</span>
+      <span class="num" style="color:var(--mute)">${esc(g.score)}</span><span class="p num">${g.pts > 0 ? "+" : ""}${g.pts.toFixed(1)}</span></div>`).join("")}</div>
+      <div style="margin-top:10px;font:600 13px var(--cond);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)">Start ${t.start} (${t.tier}) · points per game are from the final converged pass</div></td></tr>`;
+  }
+
+  document.querySelector("#tbl thead").addEventListener("click", (e) => {
+    const k = e.target.closest("th")?.dataset.k;
+    if (!k) return;
+    if (k === key) dir = -dir; else { key = k; dir = ["rating", "wins", "rank_change", "rating_change"].includes(k) ? -1 : 1; }
+    draw();
+  });
+  document.querySelector("#tbl tbody").addEventListener("click", (e) => {
+    const tr = e.target.closest("tr[data-team]");
+    if (!tr) return;
+    open = open === tr.dataset.team ? null : tr.dataset.team;
+    draw();
+  });
+  [q, tierSel, confSel].forEach((el) => el.addEventListener("input", draw));
+  draw();
+
+  document.querySelector("#conftbl tbody").innerHTML = d.conferences.map((c, i) => `
+    <tr style="cursor:pointer" data-conf="${esc(c.conference)}">
+      <td class="rk">${i + 1}</td><td><div class="team"><div class="nm">${esc(c.conference)}</div></div></td>
+      <td class="hide-sm"><span class="tier ${c.tier}">${c.classification}${c.tier === "P4" ? " · P4" : ""}</span></td>
+      <td class="r num">${c.teams}</td><td class="r rating num">${c.avg.toFixed(1)}</td><td class="r num rec">${c.median.toFixed(1)}</td>
+      <td class="conf hide-sm">${esc(c.best)}</td></tr>`).join("");
+  document.querySelector("#conftbl tbody").addEventListener("click", (e) => {
+    const tr = e.target.closest("tr[data-conf]");
+    if (!tr) return;
+    confSel.value = tr.dataset.conf;
+    draw();
+    scrollTo({ top: 0, behavior: "smooth" });
+  });
+}).catch(CFP.fail);
+</script>
+</body>
+</html>
